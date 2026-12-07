@@ -170,11 +170,15 @@ export function DashboardPage() {
   };
   const visibleEvents = eventList.filter((event) => filter === "All" || event.format === filter);
   const roundRobinFormatLabel = (playFormat: string) => playFormat === "MIXED" ? "Mixed doubles" : playFormat === "DOUBLES" ? "Doubles" : "Singles";
-  const visibleRoundRobins = myRoundRobins.filter((roundRobin) => filter === "All" || roundRobinFormatLabel(roundRobin.playFormat) === filter);
+  // A round robin still waiting on your Join/Decline lives in "Round robin invites" only (even one
+  // you organize), so it isn't listed twice; once you answer it moves into your upcoming games.
+  const pendingIds = new Set(pendingRoundRobins.map((roundRobin) => roundRobin.id));
+  const answeredRoundRobins = myRoundRobins.filter((roundRobin) => !pendingIds.has(roundRobin.id));
+  const visibleRoundRobins = answeredRoundRobins.filter((roundRobin) => filter === "All" || roundRobinFormatLabel(roundRobin.playFormat) === filter);
   const weekFromNow = new Date();
   weekFromNow.setDate(weekFromNow.getDate() + 7);
   const gamesThisWeek = eventList.filter((event) => event.attending && new Date(event.startsAt) <= weekFromNow).length
-    + myRoundRobins.filter((roundRobin) => roundRobin.scheduledAt && new Date(roundRobin.scheduledAt) <= weekFromNow).length;
+    + answeredRoundRobins.filter((roundRobin) => roundRobin.scheduledAt && new Date(roundRobin.scheduledAt) <= weekFromNow).length;
   const upcomingItems = [
     ...visibleEvents.map((event) => ({ kind: "event" as const, id: event.id, date: event.startsAt, event })),
     ...visibleRoundRobins.map((roundRobin) => ({ kind: "roundRobin" as const, id: roundRobin.id, date: roundRobin.scheduledAt, roundRobin })),
