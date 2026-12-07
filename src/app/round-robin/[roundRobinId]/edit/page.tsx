@@ -21,6 +21,7 @@ type RoundRobinDetail = {
   winBy: number;
   skillBalanced: boolean;
   isOwner: boolean;
+  canRun: boolean;
   hasScores: boolean;
   groupId: string | null;
   scheduledAt: string | null;
@@ -212,7 +213,7 @@ export default function EditRoundRobinPage({ params }: { params: Promise<{ round
 
   if (!detail) return <main className="grid min-h-screen place-items-center bg-[var(--background)] px-5 py-8 noise sm:px-10"><div className="text-center"><p className="font-bold text-[var(--foreground)]">Round robin not found.</p><Link href="/round-robin" className="mt-3 inline-block text-sm font-bold text-[var(--lime-deep)]">Back to round robin builder</Link></div></main>;
 
-  if (!detail.isOwner) return <main className="grid min-h-screen place-items-center bg-[var(--background)] px-5 py-8 noise sm:px-10"><div className="text-center"><p className="font-bold text-[var(--foreground)]">Only the organizer can edit this round robin.</p><Link href={`/round-robin/${roundRobinId}`} className="mt-3 inline-block text-sm font-bold text-[var(--lime-deep)]">Back to room</Link></div></main>;
+  if (!detail.canRun) return <main className="grid min-h-screen place-items-center bg-[var(--background)] px-5 py-8 noise sm:px-10"><div className="text-center"><p className="font-bold text-[var(--foreground)]">Only the organizer, a co-host or a group organizer can edit this round robin.</p><Link href={`/round-robin/${roundRobinId}`} className="mt-3 inline-block text-sm font-bold text-[var(--lime-deep)]">Back to room</Link></div></main>;
 
   if (detail.hasScores) return <main className="grid min-h-screen place-items-center bg-[var(--background)] px-5 py-8 noise sm:px-10"><div className="max-w-sm text-center"><p className="font-bold text-[var(--foreground)]">This round robin can no longer be edited.</p><p className="mt-2 text-sm text-[var(--ink-soft)]">Scores have already been entered, so editing is locked to protect match results.</p><Link href={`/round-robin/${roundRobinId}`} className="mt-4 inline-block text-sm font-bold text-[var(--lime-deep)]">Back to room</Link></div></main>;
 

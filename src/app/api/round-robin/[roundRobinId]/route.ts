@@ -104,7 +104,9 @@ export async function PATCH(request: Request, context: { params: Promise<{ round
   if (!user) return NextResponse.json({ error: "Sign in to edit this round robin." }, { status: 401 });
   const roundRobin = await prisma.roundRobin.findUnique({ where: { id: roundRobinId } });
   if (!roundRobin) return NextResponse.json({ error: "Round robin not found." }, { status: 404 });
-  if (roundRobin.createdById !== user.id) return NextResponse.json({ error: "Only the round robin organizer can edit it." }, { status: 403 });
+  // Anyone who can run it (organizer, co-hosts, group organizers) can change its format -- a
+  // weekly-schedule game belongs to whoever made the schedule, not whoever is running tonight.
+  if (!(await canRunRoundRobin(roundRobin, user.id))) return NextResponse.json({ error: "Only the organizer, a co-host or a group organizer can edit this round robin." }, { status: 403 });
   const existingScoreCount = await prisma.gameScore.count({ where: { match: { roundRobinId } } });
   if (existingScoreCount > 0) return NextResponse.json({ error: "Matches already have scores entered; this round robin can no longer be edited." }, { status: 400 });
 
