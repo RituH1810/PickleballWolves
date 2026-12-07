@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { MembershipStatus } from "@prisma/client";
 import { createClient } from "@/lib/supabase/server";
 import { prisma } from "@/lib/prisma";
+import { upcomingCutoff } from "@/lib/upcoming";
 import { ensureProfile } from "@/lib/server-profile";
 import { notify } from "@/lib/notifications";
 import { APP_TIME_ZONE } from "@/lib/app-time";
@@ -11,8 +12,16 @@ export async function GET() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ roundRobins: [] });
   const roundRobins = await prisma.roundRobin.findMany({
-    where: { OR: [{ createdById: user.id }, { matches: { some: { players: { some: { userId: user.id } } } } }] },
-    orderBy: { createdAt: "desc" },
+    // Only what's still ahead or on tonight: past nights (played, or never started) drop off,
+    // using the same cutoff as the dashboard.
+    where: {
+      status: { not: "COMPLETED" },
+      AND: [
+        { OR: [{ createdById: user.id }, { matches: { some: { players: { some: { userId: user.id } } } } }] },
+        { OR: [{ scheduledAt: null }, { scheduledAt: { gte: upcomingCutoff() } }] },
+      ],
+    },
+    orderBy: [{ scheduledAt: "asc" }, { createdAt: "desc" }],
     include: { _count: { select: { matches: true } } },
   });
   const organizerIds = [...new Set(roundRobins.map((roundRobin) => roundRobin.createdById))];
