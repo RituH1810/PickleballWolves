@@ -44,7 +44,7 @@ export default function PlayersPage() {
         <Link href="/" className="flex items-center gap-2 text-xs font-bold text-[var(--lime-deep)]"><ArrowLeft size={14} />Back to dashboard</Link>
         <p className="mt-8 text-xs font-bold uppercase tracking-[.14em] text-[var(--lime-deep)]">PickleballWolves</p>
         <h1 className="mt-2 text-4xl font-black tracking-[-.04em] text-[var(--foreground)]">Find players.</h1>
-        <p className="mt-3 text-sm text-[var(--ink-soft)]">Look up a partner, scout an opponent, or find someone at your level.</p>
+        <p className="mt-3 text-sm text-[var(--ink-soft)]">Look up a partner, scout an opponent, or find someone at your level. <Link href="/rivalry" className="font-bold text-[var(--lime-deep)] hover:underline">Compare any two players head-to-head →</Link></p>
 
         <section className="mt-8 rounded-[20px] border border-[var(--line)] bg-[var(--panel)] p-5">
           <div className="relative">

@@ -15,6 +15,8 @@ describe("brag codes", () => {
     expect(decodeBragCode(encodeBragCode(board, SECRET), SECRET)).toEqual(board);
     const wrapped = { kind: "wrapped", userId: "7f1c-user", year: 2026 } as const;
     expect(decodeBragCode(encodeBragCode(wrapped, SECRET), SECRET)).toEqual(wrapped);
+    const rivalry = { kind: "rivalry", userId: "7f1c-user", a: "cmann", b: "cmbo" } as const;
+    expect(decodeBragCode(encodeBragCode(rivalry, SECRET), SECRET)).toEqual(rivalry);
   });
 
   it("rejects tampered, foreign, and junk codes", () => {

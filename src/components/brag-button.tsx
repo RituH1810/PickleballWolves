@@ -8,7 +8,8 @@ type Card =
   | { kind: "recap"; roundRobinId: string }
   | { kind: "roundRobin"; roundRobinId: string }
   | { kind: "leaderboard"; groupId: string; month: string }
-  | { kind: "wrapped"; year: number };
+  | { kind: "wrapped"; year: number }
+  | { kind: "rivalry"; a: string; b: string };
 type Prepared = { url: string; imageUrl: string; text: string; file: File | null };
 
 // Where a link can be posted from a computer; each shows the card as the link's preview.

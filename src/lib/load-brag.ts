@@ -9,6 +9,7 @@ import type { BragCard } from "@/lib/brag";
 import type { Achievement } from "@/lib/achievements";
 import { ordinal, type PlayerRecap } from "@/lib/round-robin-recap";
 import { loadWrapped } from "@/lib/load-wrapped";
+import { loadRivalry } from "@/lib/load-rivalry";
 import type { Wrapped, WrappedGroup } from "@/lib/wrapped";
 
 // How many places the leaderboard card lists.
@@ -21,7 +22,8 @@ export type BragView =
   | { kind: "recap"; playerName: string; roundRobinName: string; groupName: string | null; endedAt: Date; recap: PlayerRecap }
   | { kind: "roundRobin"; roundRobinName: string; groupName: string | null; endedAt: Date; champions: Place[]; podium: (Place & { differential: number })[]; undefeated: boolean; totals: { players: number; games: number; points: number } }
   | { kind: "leaderboard"; groupName: string; monthLabel: string; isCurrent: boolean; places: (Place & { winPct: number })[] }
-  | { kind: "wrapped"; playerName: string; wrapped: Wrapped; group: WrappedGroup | null };
+  | { kind: "wrapped"; playerName: string; wrapped: Wrapped; group: WrappedGroup | null }
+  | { kind: "rivalry"; nameA: string; nameB: string; played: number; winsA: number; winsB: number; pointsA: number; pointsB: number; currentStreak: { who: "a" | "b"; length: number } | null; hot: "a" | "b" | null; recent: ("a" | "b")[]; lastMeeting: Date };
 
 async function isActiveMember(groupId: string, userId: string) {
   const membership = await prisma.membership.findUnique({ where: { groupId_userId: { groupId, userId } }, select: { status: true } });
@@ -40,6 +42,14 @@ export async function loadBragView(card: BragCard): Promise<BragView | null> {
     const achievement = (await loadAchievements(card.userId)).find((entry) => entry.id === card.achievementId);
     if (!achievement?.unlocked || !achievement.unlockedAt) return null;
     return { kind: "achievement", playerName: player.name, achievement: { ...achievement, unlockedAt: achievement.unlockedAt } };
+  }
+
+  if (card.kind === "rivalry") {
+    // Head-to-heads are public (like profiles), so anyone can share one -- once they've met.
+    const rivalry = await loadRivalry(card.a, card.b);
+    if (!rivalry?.played || !rivalry.lastMeeting) return null;
+    const { winsA, winsB, pointsA, pointsB, played, currentStreak, hot, recent, lastMeeting } = rivalry;
+    return { kind: "rivalry", nameA: rivalry.a.name, nameB: rivalry.b.name, played, winsA, winsB, pointsA, pointsB, currentStreak, hot, recent, lastMeeting };
   }
 
   if (card.kind === "wrapped") {
@@ -114,6 +124,8 @@ export function bragHeadline(view: BragView) {
       return `${view.groupName} · ${view.monthLabel} leaderboard: ${view.places[0].name} ${view.isCurrent ? "leads" : "finished on top"}`;
     case "wrapped":
       return `${view.playerName}'s ${view.wrapped.year} Wolves Wrapped: ${view.wrapped.persona.title}`;
+    case "rivalry":
+      return `${view.nameA} vs ${view.nameB}: ${view.winsA}-${view.winsB}${view.winsA === view.winsB ? ", dead even" : ` -- ${view.winsA > view.winsB ? view.nameA : view.nameB} leads`}`;
   }
 }
 
@@ -124,6 +136,7 @@ export function bragDescription(view: BragView) {
     case "recap": return `${view.roundRobinName} on PickleballWolves`;
     case "roundRobin": return `${view.totals.players} players · ${view.totals.games} games · ${view.totals.points} points`;
     case "leaderboard": return `Top ${view.places.length} in ${view.groupName} for ${view.monthLabel}`;
+    case "rivalry": return `Head-to-head on PickleballWolves · ${view.played} meeting${view.played === 1 ? "" : "s"}`;
     case "wrapped": return `${view.wrapped.matches} matches · ${view.wrapped.wins}-${view.wrapped.losses} · ${view.wrapped.winPct}% wins`;
   }
 }

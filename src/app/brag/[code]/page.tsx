@@ -38,6 +38,7 @@ export default async function BragPage({ params }: { params: Promise<{ code: str
   // For signed-in viewers: the thing the card is about (the game, the group's month), or the player.
   const { card } = loaded;
   const destination = card.kind === "roundRobin" ? { href: `/round-robin/${card.roundRobinId}`, label: "See the round robin" }
+    : card.kind === "rivalry" ? { href: `/rivalry/${card.a}/${card.b}`, label: "See the full rivalry" }
     : card.kind === "wrapped" && user?.id === card.userId ? { href: "/wrapped", label: "See your Wrapped" }
     : card.kind === "leaderboard" ? { href: `/groups/${card.groupId}?month=${card.month}#monthly-leaderboard`, label: "See the leaderboard" }
     : user?.id === card.userId ? { href: "/profile", label: "Your profile" } : { href: `/players/${card.userId}`, label: "See their profile" };

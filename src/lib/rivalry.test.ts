@@ -49,6 +49,14 @@ describe("computeRivalry", () => {
     expect(rivalry.firstMeeting!.getTime()).toBeLessThan(rivalry.lastMeeting!.getTime());
   });
 
+  it("tracks the lead over time and who's hot lately", () => {
+    // Oldest first: bo, ann, ann, ann, bo.
+    expect(rivalry.trend).toEqual([-1, 0, 1, 2, 1]);
+    expect(rivalry.recent).toEqual(["b", "a", "a", "a", "b"]);
+    expect(rivalry.hot).toBe("a");
+    expect(computeRivalry(history.slice(0, 2), "ann", "bo").hot).toBeNull();
+  });
+
   it("is empty for players who never met", () => {
     expect(computeRivalry(history, "ann", "zed")).toMatchObject({ played: 0, currentStreak: null, closest: null, meetings: [] });
   });

@@ -198,6 +198,53 @@ function WrappedCard({ view }: { view: Extract<BragView, { kind: "wrapped" }> })
   );
 }
 
+function RivalSide({ name, align }: { name: string; align: "flex-start" | "flex-end" }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", alignItems: align, width: 360 }}>
+      <div style={{ display: "flex", fontSize: fitName(name, 54, 40), fontWeight: 800, letterSpacing: -2, textAlign: align === "flex-end" ? "right" : "left" }}>{name}</div>
+    </div>
+  );
+}
+
+function RivalryCard({ view }: { view: Extract<BragView, { kind: "rivalry" }> }) {
+  const first = (name: string) => name.split(" ")[0];
+  const nameOf = (who: "a" | "b") => first(who === "a" ? view.nameA : view.nameB);
+  const share = view.winsA / view.played;
+  const status = [
+    view.winsA === view.winsB ? "Dead even" : `${view.winsA > view.winsB ? first(view.nameA) : first(view.nameB)} leads`,
+    view.currentStreak && view.currentStreak.length >= 2 ? `${nameOf(view.currentStreak.who)} has won the last ${view.currentStreak.length}` : null,
+    view.hot ? `${nameOf(view.hot)} is hot lately` : null,
+  ].filter(Boolean).join(" · ");
+  return (
+    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", background: INK, padding: "52px 60px", color: "#eef3ea", fontFamily: "Geist" }}>
+      <div style={{ display: "flex", justifyContent: "center", fontSize: 24, fontWeight: 800, color: LIME, textTransform: "uppercase", letterSpacing: 4 }}>Head-to-head</div>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <RivalSide name={view.nameA} align="flex-start" />
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+          <div style={{ display: "flex", fontSize: 140, fontWeight: 800, letterSpacing: -6, lineHeight: 1 }}>{`${view.winsA}-${view.winsB}`}</div>
+          <div style={{ display: "flex", marginTop: 6, fontSize: 24, color: SOFT }}>{`${view.played} meeting${view.played === 1 ? "" : "s"} · points ${view.pointsA}-${view.pointsB}`}</div>
+        </div>
+        <RivalSide name={view.nameB} align="flex-end" />
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+        <div style={{ display: "flex", height: 16, borderRadius: 999, overflow: "hidden", background: "#f17862" }}>
+          <div style={{ display: "flex", width: `${Math.round(share * 100)}%`, background: LIME }} />
+        </div>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <div style={{ display: "flex", fontSize: 28, fontWeight: 800 }}>{status}</div>
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <div style={{ display: "flex", fontSize: 20, color: SOFT, marginRight: 6 }}>Latest</div>
+            {view.recent.map((who, index) => (
+              <div key={index} style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 40, height: 40, borderRadius: 999, background: who === "a" ? LIME : "#f17862", color: INK, fontSize: 18, fontWeight: 800 }}>{nameOf(who).slice(0, 1).toUpperCase()}</div>
+            ))}
+          </div>
+        </div>
+      </div>
+      <Footer color={SOFT}><div style={{ display: "flex" }}>{`Last met ${bragDate(view.lastMeeting)}`}</div></Footer>
+    </div>
+  );
+}
+
 function CardFor({ view }: { view: BragView }) {
   switch (view.kind) {
     case "achievement": return <AchievementCard view={view} />;
@@ -205,6 +252,7 @@ function CardFor({ view }: { view: BragView }) {
     case "roundRobin": return <RoundRobinCard view={view} />;
     case "leaderboard": return <LeaderboardCard view={view} />;
     case "wrapped": return <WrappedCard view={view} />;
+    case "rivalry": return <RivalryCard view={view} />;
   }
 }
 

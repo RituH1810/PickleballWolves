@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { use, useEffect, useState } from "react";
-import { ArrowLeft, Flame, Handshake, Swords, Target, Trophy } from "lucide-react";
+import { ArrowLeft, Flame, Handshake, Swords, Target, TrendingUp, Trophy, Users } from "lucide-react";
 import { Avatar } from "@/components/avatar";
+import { BragButton } from "@/components/brag-button";
 
 type Person = { id: string; name: string; photoUrl: string | null; skillRating: number };
 type Meeting = { id: string; playedAt: string; event: string; winner: "a" | "b"; games: [number, number][]; margin: number; partnersA: string[]; partnersB: string[] };
@@ -12,6 +13,7 @@ type Rivalry = {
   currentStreak: { who: "a" | "b"; length: number } | null; longestStreakA: number; longestStreakB: number;
   closest: Meeting | null; biggestWinA: Meeting | null; biggestWinB: Meeting | null;
   firstMeeting: string | null; lastMeeting: string | null; together: { wins: number; losses: number }; meetings: Meeting[];
+  recent: ("a" | "b")[]; hot: "a" | "b" | null; trend: number[];
 };
 
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
@@ -26,7 +28,27 @@ function Stat({ icon: Icon, label, children }: { icon: typeof Flame; label: stri
   );
 }
 
-/** Head-to-head between two players: record, streaks, standout matches, and every meeting. */
+/** The lead after each meeting as a line: above the middle, A is ahead; below, B is. */
+function TrendLine({ trend, nameA, nameB }: { trend: number[]; nameA: string; nameB: string }) {
+  const width = 600;
+  const height = 120;
+  const mid = height / 2;
+  const scale = (mid - 10) / Math.max(1, ...trend.map(Math.abs));
+  const points = [0, ...trend].map((lead, index, all) => [all.length === 1 ? 0 : (index / (all.length - 1)) * width, mid - lead * scale] as const);
+  const last = trend.at(-1) ?? 0;
+  return (
+    <div>
+      <div className="flex justify-between text-[11px] font-bold uppercase tracking-[.12em] text-[var(--ink-soft)]"><span>{nameA} ahead ↑</span><span>{nameB} ahead ↓</span></div>
+      <svg viewBox={`0 0 ${width} ${height}`} className="mt-2 h-28 w-full" preserveAspectRatio="none" role="img" aria-label={`Lead over ${trend.length} meetings: ${last === 0 ? "level" : `${last > 0 ? nameA : nameB} ahead by ${Math.abs(last)}`}`}>
+        <line x1={0} x2={width} y1={mid} y2={mid} stroke="var(--line)" strokeDasharray="6 6" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+        <polyline points={points.map(([x, y]) => `${x},${y}`).join(" ")} fill="none" stroke="var(--lime)" strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <div className="flex justify-between text-[11px] text-[var(--ink-soft)]"><span>First meeting</span><span>Latest</span></div>
+    </div>
+  );
+}
+
+/** Head-to-head between two players: record, streaks, form lately, the lead over time, standout matches, and every meeting. */
 export default function RivalryPage({ params }: { params: Promise<{ playerA: string; playerB: string }> }) {
   const { playerA, playerB } = use(params);
   const [state, setState] = useState<{ key: string; rivalry?: Rivalry; error?: string } | null>(null);
@@ -50,7 +72,13 @@ export default function RivalryPage({ params }: { params: Promise<{ playerA: str
   return (
     <main className="min-h-screen bg-[var(--background)] px-5 py-8 noise sm:px-10">
       <div className="mx-auto max-w-4xl">
-        <Link href={`/players/${r.a.id}`} className="flex items-center gap-2 text-xs font-bold text-[var(--lime-deep)]"><ArrowLeft size={14} />{r.a.name}</Link>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link href={`/players/${r.a.id}`} className="flex items-center gap-2 text-xs font-bold text-[var(--lime-deep)]"><ArrowLeft size={14} />{r.a.name}</Link>
+          <div className="flex items-center gap-2">
+            <Link href="/rivalry" className="flex items-center gap-1.5 rounded-full border border-[var(--line)] px-3 py-1.5 text-xs font-bold hover:bg-[var(--surface-hover)]"><Users size={13} />Compare others</Link>
+            {r.played > 0 && <BragButton card={{ kind: "rivalry", a: r.a.id, b: r.b.id }} label={`Share ${first(r.a.name)} vs ${first(r.b.name)}`} />}
+          </div>
+        </div>
 
         <section className="mt-6 rounded-[24px] border border-[var(--line)] bg-[var(--panel)] p-6 sm:p-8">
           <p className="text-center text-xs font-bold uppercase tracking-[.14em] text-[var(--lime-deep)]">Rivalry</p>
@@ -82,7 +110,22 @@ export default function RivalryPage({ params }: { params: Promise<{ playerA: str
           <p className="mt-5 rounded-[20px] border border-[var(--line)] bg-[var(--panel)] p-6 text-sm text-[var(--ink-soft)]">{first(r.a.name)} and {first(r.b.name)} haven&apos;t played against each other yet{r.together.wins + r.together.losses ? ` -- but they're ${r.together.wins}-${r.together.losses} as partners` : ""}.</p>
         ) : (
           <>
-            <section className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <section className="mt-5 grid gap-3 lg:grid-cols-[1fr_1.4fr]">
+              <div className="rounded-[20px] border border-[var(--line)] bg-[var(--panel)] p-5">
+                <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[.12em] text-[var(--ink-soft)]"><Flame size={13} className="text-[var(--lime-deep)]" />Lately</p>
+                <div className="mt-3 flex gap-1.5">
+                  {r.recent.map((who, index) => <span key={index} title={`${nameOf(who)} won`} className={`grid h-9 w-9 place-items-center rounded-full text-xs font-black ${who === "a" ? "bg-[var(--lime)] text-[var(--on-lime)]" : "bg-[var(--coral)] text-[var(--on-coral)]"}`}>{nameOf(who).slice(0, 1).toUpperCase()}</span>)}
+                </div>
+                <p className="mt-3 text-sm font-bold">{r.hot ? `${nameOf(r.hot)} is hot -- ${r.recent.filter((who) => who === r.hot).length} of the last ${r.recent.length}` : r.recent.length >= 3 ? `Even lately -- ${r.recent.filter((who) => who === "a").length} each of the last ${r.recent.length}` : "Too few meetings to call a trend"}</p>
+                <p className="text-xs text-[var(--ink-soft)]">Newest first: who won each of the last {r.recent.length} meeting{r.recent.length === 1 ? "" : "s"}.</p>
+              </div>
+              <div className="rounded-[20px] border border-[var(--line)] bg-[var(--panel)] p-5">
+                <p className="mb-3 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[.12em] text-[var(--ink-soft)]"><TrendingUp size={13} className="text-[var(--lime-deep)]" />The lead over time</p>
+                <TrendLine trend={r.trend} nameA={first(r.a.name)} nameB={first(r.b.name)} />
+              </div>
+            </section>
+
+            <section className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               <Stat icon={Target} label="Points">{r.pointsA} - {r.pointsB} <span className="text-xs font-semibold text-[var(--ink-soft)]">({r.pointsA - r.pointsB > 0 ? "+" : ""}{r.pointsA - r.pointsB} for {first(r.a.name)})</span></Stat>
               <Stat icon={Flame} label="Longest streak">{first(r.a.name)} {r.longestStreakA} · {first(r.b.name)} {r.longestStreakB}</Stat>
               <Stat icon={Handshake} label="As partners">{r.together.wins + r.together.losses ? `${r.together.wins}-${r.together.losses} together` : "Never partnered"}</Stat>

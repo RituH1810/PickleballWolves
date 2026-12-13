@@ -71,6 +71,13 @@ export function computeRivalry(matches: RivalryMatch[], a: string, b: string) {
   const currentHolder = newestFirst[0]?.winner ?? null;
   for (const meeting of newestFirst) { if (meeting.winner !== currentHolder) break; current += 1; }
   const winsA = meetings.filter((meeting) => meeting.winner === "a").length;
+  // The lead after each meeting, oldest first (positive: A ahead) -- the rivalry's story as a line.
+  const trend: number[] = [];
+  for (const meeting of oldestFirst) trend.push((trend.at(-1) ?? 0) + (meeting.winner === "a" ? 1 : -1));
+  // Who's hot: whoever won more of the latest meetings (needs at least 3 to say).
+  const recent = newestFirst.slice(0, RECENT_MEETINGS).map((meeting) => meeting.winner);
+  const recentA = recent.filter((who) => who === "a").length;
+  const hot = recent.length >= 3 && recentA * 2 !== recent.length ? (recentA * 2 > recent.length ? "a" : "b") : null;
   const biggest = (who: "a" | "b") => meetings.filter((meeting) => meeting.winner === who).sort((x, y) => y.margin - x.margin)[0] ?? null;
 
   return {
@@ -88,11 +95,17 @@ export function computeRivalry(matches: RivalryMatch[], a: string, b: string) {
     firstMeeting: oldestFirst[0]?.playedAt ?? null,
     lastMeeting: newestFirst[0]?.playedAt ?? null,
     together: { wins: togetherWins, losses: togetherLosses },
+    recent,
+    hot: hot as "a" | "b" | null,
+    trend,
     meetings: newestFirst,
   };
 }
 
 export type Rivalry = ReturnType<typeof computeRivalry>;
+
+/** How many of the latest meetings decide who's hot. */
+export const RECENT_MEETINGS = 5;
 
 /** Fewest meetings before someone counts as your rival. */
 export const RIVAL_MIN_MEETINGS = 5;
