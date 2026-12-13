@@ -143,7 +143,7 @@ export default function RivalryPage({ params }: { params: Promise<{ playerA: str
                     <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-black ${meeting.winner === "a" ? "bg-[var(--lime)] text-[var(--on-lime)]" : "bg-[var(--coral)] text-[var(--on-coral)]"}`}>{meeting.winner === "a" ? "W" : "L"}</span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold">{first(r.a.name)}{meeting.partnersA.length ? ` & ${meeting.partnersA.join(" & ")}` : ""} <span className="text-[var(--ink-soft)]">vs</span> {first(r.b.name)}{meeting.partnersB.length ? ` & ${meeting.partnersB.join(" & ")}` : ""}</p>
-                      <p className="truncate text-xs text-[var(--ink-soft)]">{meeting.event}{/* Round robin names already carry the date. */}{!meeting.event.includes(day(meeting.playedAt)) && ` · ${day(meeting.playedAt)}`}</p>
+                      <p className="truncate text-xs text-[var(--ink-soft)]">{day(meeting.playedAt)}</p>
                     </div>
                     <span className={`shrink-0 text-xs font-bold tabular-nums ${meeting.winner === "a" ? "text-[var(--lime-deep)]" : "text-[var(--coral)]"}`}>{meeting.games.map(([x, y]) => `${x}-${y}`).join(", ")}</span>
                   </div>
