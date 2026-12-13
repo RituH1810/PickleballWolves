@@ -163,12 +163,48 @@ function LeaderboardCard({ view }: { view: Extract<BragView, { kind: "leaderboar
   );
 }
 
+function WrappedCard({ view }: { view: Extract<BragView, { kind: "wrapped" }> }) {
+  const { wrapped } = view;
+  const stats: [string, string][] = [
+    ["Matches", String(wrapped.matches)],
+    ["Record", `${wrapped.wins}-${wrapped.losses}`],
+    ["Win %", `${wrapped.winPct}%`],
+    ["Best streak", `${wrapped.longestStreak} in a row`],
+    ["Nights", String(wrapped.nights)],
+    wrapped.bestPartner ? ["Best partner", wrapped.bestPartner.name] : ["Points scored", wrapped.pointsFor.toLocaleString("en-US")],
+  ];
+  return (
+    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", background: INK, padding: "52px 60px", color: "#eef3ea", fontFamily: "Geist" }}>
+      <div style={{ display: "flex", gap: 48, flexGrow: 1 }}>
+        <div style={{ display: "flex", flexDirection: "column", width: 470 }}>
+          <div style={{ fontSize: 24, fontWeight: 800, color: LIME, textTransform: "uppercase", letterSpacing: 4 }}>{`${wrapped.year} Wolves Wrapped`}</div>
+          <div style={{ marginTop: 14, fontSize: fitName(view.playerName, 56, 42), fontWeight: 800, letterSpacing: -2 }}>{view.playerName}</div>
+          <div style={{ marginTop: 26, display: "flex", alignSelf: "flex-start", padding: "10px 22px", borderRadius: 999, background: LIME, color: INK, fontSize: 30, fontWeight: 800 }}>{wrapped.persona.title}</div>
+          <div style={{ marginTop: 18, fontSize: 26, color: SOFT, lineHeight: 1.3 }}>{wrapped.persona.blurb}</div>
+        </div>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 14, width: 562, alignContent: "flex-start" }}>
+          {stats.map(([label, value]) => (
+            <div key={label} style={{ display: "flex", flexDirection: "column", width: 274, background: "#1b2a20", borderRadius: 18, padding: "16px 22px" }}>
+              <div style={{ fontSize: 20, color: SOFT, textTransform: "uppercase", letterSpacing: 2 }}>{label}</div>
+              <div style={{ marginTop: 4, fontSize: value.length > 12 ? 30 : 40, fontWeight: 800, overflow: "hidden", whiteSpace: "nowrap" }}>{value}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <Footer color={SOFT}>
+        {view.group ? <div style={{ display: "flex" }}>{`${view.group.name} played ${view.group.matches.toLocaleString("en-US")} matches in ${wrapped.year}`}</div> : null}
+      </Footer>
+    </div>
+  );
+}
+
 function CardFor({ view }: { view: BragView }) {
   switch (view.kind) {
     case "achievement": return <AchievementCard view={view} />;
     case "recap": return <RecapCard view={view} />;
     case "roundRobin": return <RoundRobinCard view={view} />;
     case "leaderboard": return <LeaderboardCard view={view} />;
+    case "wrapped": return <WrappedCard view={view} />;
   }
 }
 

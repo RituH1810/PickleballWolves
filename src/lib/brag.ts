@@ -8,14 +8,16 @@ export type BragCard =
   | { kind: "achievement"; userId: string; achievementId: string }
   | { kind: "recap"; userId: string; roundRobinId: string }
   | { kind: "roundRobin"; userId: string; roundRobinId: string }
-  | { kind: "leaderboard"; userId: string; groupId: string; month: string };
+  | { kind: "leaderboard"; userId: string; groupId: string; month: string }
+  | { kind: "wrapped"; userId: string; year: number };
 
-const KIND_CODES = { achievement: "a", recap: "r", roundRobin: "g", leaderboard: "l" } as const;
+const KIND_CODES = { achievement: "a", recap: "r", roundRobin: "g", leaderboard: "l", wrapped: "w" } as const;
 
 function cardRef(card: BragCard) {
   switch (card.kind) {
     case "achievement": return card.achievementId;
     case "leaderboard": return `${card.groupId}:${card.month}`;
+    case "wrapped": return String(card.year);
     default: return card.roundRobinId;
   }
 }
@@ -45,6 +47,7 @@ export function decodeBragCode(code: string, secret: string): BragCard | null {
   if (kind === KIND_CODES.achievement) return { kind: "achievement", userId, achievementId: ref };
   if (kind === KIND_CODES.recap) return { kind: "recap", userId, roundRobinId: ref };
   if (kind === KIND_CODES.roundRobin) return { kind: "roundRobin", userId, roundRobinId: ref };
+  if (kind === KIND_CODES.wrapped) return /^\d{4}$/.test(ref) ? { kind: "wrapped", userId, year: Number(ref) } : null;
   if (kind === KIND_CODES.leaderboard) {
     const [groupId, month, ...rest] = ref.split(":");
     return groupId && /^\d{4}-\d{2}$/.test(month ?? "") && !rest.length ? { kind: "leaderboard", userId, groupId, month } : null;

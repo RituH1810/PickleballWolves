@@ -8,6 +8,8 @@ import { isRoundRobinParticipant } from "@/lib/round-robin-access";
 import type { BragCard } from "@/lib/brag";
 import type { Achievement } from "@/lib/achievements";
 import { ordinal, type PlayerRecap } from "@/lib/round-robin-recap";
+import { loadWrapped } from "@/lib/load-wrapped";
+import type { Wrapped, WrappedGroup } from "@/lib/wrapped";
 
 // How many places the leaderboard card lists.
 export const LEADERBOARD_CARD_PLACES = 5;
@@ -18,7 +20,8 @@ export type BragView =
   | { kind: "achievement"; playerName: string; achievement: Achievement & { unlockedAt: Date } }
   | { kind: "recap"; playerName: string; roundRobinName: string; groupName: string | null; endedAt: Date; recap: PlayerRecap }
   | { kind: "roundRobin"; roundRobinName: string; groupName: string | null; endedAt: Date; champions: Place[]; podium: (Place & { differential: number })[]; undefeated: boolean; totals: { players: number; games: number; points: number } }
-  | { kind: "leaderboard"; groupName: string; monthLabel: string; isCurrent: boolean; places: (Place & { winPct: number })[] };
+  | { kind: "leaderboard"; groupName: string; monthLabel: string; isCurrent: boolean; places: (Place & { winPct: number })[] }
+  | { kind: "wrapped"; playerName: string; wrapped: Wrapped; group: WrappedGroup | null };
 
 async function isActiveMember(groupId: string, userId: string) {
   const membership = await prisma.membership.findUnique({ where: { groupId_userId: { groupId, userId } }, select: { status: true } });
@@ -37,6 +40,11 @@ export async function loadBragView(card: BragCard): Promise<BragView | null> {
     const achievement = (await loadAchievements(card.userId)).find((entry) => entry.id === card.achievementId);
     if (!achievement?.unlocked || !achievement.unlockedAt) return null;
     return { kind: "achievement", playerName: player.name, achievement: { ...achievement, unlockedAt: achievement.unlockedAt } };
+  }
+
+  if (card.kind === "wrapped") {
+    const loaded = await loadWrapped(card.userId, card.year);
+    return loaded ? { kind: "wrapped", ...loaded } : null;
   }
 
   if (card.kind === "leaderboard") {
@@ -104,6 +112,8 @@ export function bragHeadline(view: BragView) {
       return `${joinNames(view.champions.map((entry) => entry.name))} ${view.champions.length > 1 ? "shared the win at" : "won"} ${view.roundRobinName}`;
     case "leaderboard":
       return `${view.groupName} · ${view.monthLabel} leaderboard: ${view.places[0].name} ${view.isCurrent ? "leads" : "finished on top"}`;
+    case "wrapped":
+      return `${view.playerName}'s ${view.wrapped.year} Wolves Wrapped: ${view.wrapped.persona.title}`;
   }
 }
 
@@ -114,5 +124,6 @@ export function bragDescription(view: BragView) {
     case "recap": return `${view.roundRobinName} on PickleballWolves`;
     case "roundRobin": return `${view.totals.players} players · ${view.totals.games} games · ${view.totals.points} points`;
     case "leaderboard": return `Top ${view.places.length} in ${view.groupName} for ${view.monthLabel}`;
+    case "wrapped": return `${view.wrapped.matches} matches · ${view.wrapped.wins}-${view.wrapped.losses} · ${view.wrapped.winPct}% wins`;
   }
 }

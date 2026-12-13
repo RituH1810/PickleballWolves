@@ -13,6 +13,8 @@ describe("brag codes", () => {
     const board = { kind: "leaderboard", userId: "7f1c-user", groupId: "cmgroup", month: "2026-10" } as const;
     expect(decodeBragCode(encodeBragCode(game, SECRET), SECRET)).toEqual(game);
     expect(decodeBragCode(encodeBragCode(board, SECRET), SECRET)).toEqual(board);
+    const wrapped = { kind: "wrapped", userId: "7f1c-user", year: 2026 } as const;
+    expect(decodeBragCode(encodeBragCode(wrapped, SECRET), SECRET)).toEqual(wrapped);
   });
 
   it("rejects tampered, foreign, and junk codes", () => {

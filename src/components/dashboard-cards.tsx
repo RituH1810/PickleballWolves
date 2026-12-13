@@ -13,6 +13,8 @@ import type { ReactionSummary } from "@/lib/reactions";
 import { CardHeading } from "@/components/card-heading";
 import { PickleIcon } from "@/components/pickle-icon";
 import { LivePulse } from "@/components/pickleball-art";
+import { APP_TIME_ZONE } from "@/lib/app-time";
+import { wrappedYear } from "@/lib/wrapped";
 
 /** Loads one dashboard card's data; null until it arrives (or if it fails). */
 function useCard<T>(path: string, key: string) {
@@ -54,6 +56,23 @@ export function LiveNowCard() {
           <p className="mt-0.5 text-sm font-bold">{team(["You", ...live.nextMatch.partners])} <span className="font-semibold text-[var(--ink-soft)]">vs</span> {team(live.nextMatch.opponents)}</p>
         </div>
       )}
+    </Link>
+  );
+}
+
+/** "Your 2026 Wrapped is here" -- through December and January, linking to the story. */
+export function WrappedBanner() {
+  // Same answer on the server and in the browser except in the minutes around a month change.
+  const [year] = useState(() => wrappedYear(new Date(), APP_TIME_ZONE));
+  if (!year) return null;
+  return (
+    <Link href="/wrapped" className="mt-6 flex items-center justify-between gap-4 rounded-[20px] bg-[var(--ink-dark)] p-5 text-white transition-transform hover:-translate-y-0.5">
+      <div className="min-w-0">
+        <p className="text-[11px] font-black uppercase tracking-[.14em] text-[var(--lime)]">Wolves Wrapped {year}</p>
+        <p className="mt-1 text-lg font-black tracking-[-.02em]">Your year in pickleball is ready 🐺</p>
+        <p className="text-xs text-[#a9b6a9]">Best partner, nemesis, longest streak, your persona -- and a card to share.</p>
+      </div>
+      <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--lime)] px-4 py-2 text-xs font-bold text-[var(--on-lime)]">Open<ArrowRight size={14} /></span>
     </Link>
   );
 }
