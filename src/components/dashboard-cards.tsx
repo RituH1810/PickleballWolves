@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, type ComponentType } from "react";
-import { Activity, ArrowRight, CalendarDays, CheckCircle2, ClipboardList, Crown, PawPrint, Flame, Gauge, Medal, Star, Swords, TrendingDown, TrendingUp, Trophy, UserPlus, type LucideIcon } from "lucide-react";
+import { Activity, ArrowRight, CalendarDays, CheckCircle2, ClipboardList, Crown, PawPrint, Flame, Gauge, Medal, Star, Swords, TrendingDown, TrendingUp, Trophy, UserPlus, Zap, type LucideIcon } from "lucide-react";
 import { Avatar } from "@/components/avatar";
 import { FormDots, streakText } from "@/components/form-dots";
 import { Reactions } from "@/components/reactions";
@@ -153,7 +153,7 @@ export function RivalWatchCard() {
 }
 
 type PulseItem = { id: string; kind: FeedKind; at: string; text: string; href: string | null; groupId: string; groupName: string; players: { userId: string; name: string; photoUrl: string | null }[]; reactions: ReactionSummary | null };
-const PULSE_ICONS: Record<FeedKind, ComponentType<{ size?: number; className?: string }>> = { champion: Crown, rating: TrendingUp, streak: Flame, games: Gauge, record: Trophy, badge: Medal, potw: Star, joined: UserPlus, goodWolf: PawPrint, pickle: PickleIcon };
+const PULSE_ICONS: Record<FeedKind, ComponentType<{ size?: number; className?: string }>> = { champion: Crown, rating: TrendingUp, streak: Flame, games: Gauge, record: Trophy, badge: Medal, potw: Star, joined: UserPlus, goodWolf: PawPrint, pickle: PickleIcon, matchOfTheNight: Zap };
 
 /** "Group pulse": the newest moments from all your groups' activity feeds, with reactions. */
 export function GroupPulseCard() {

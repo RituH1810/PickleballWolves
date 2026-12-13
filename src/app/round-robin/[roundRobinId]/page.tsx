@@ -10,6 +10,7 @@ import { RoundRobinRecap } from "@/components/round-robin-recap";
 import { ScoutPanel } from "@/components/scout-panel";
 import { PointsTable } from "@/components/points-table";
 import { GoodWolfVote } from "@/components/good-wolf-vote";
+import { MatchOfTheNightCard } from "@/components/match-of-the-night";
 import { playoffSpots, type PlayoffSize } from "@/lib/playoffs";
 import { gameBalance } from "@/lib/game-balance";
 import { GameChat } from "@/components/game-chat";
@@ -595,6 +596,7 @@ export default function RoundRobinRoomPage({ params }: { params: Promise<{ round
 
         {room.status === "COMPLETED" && <RoundRobinRecap roundRobinId={roundRobinId} name={room.name} played={[...rounds.flatMap((round) => round.matches), ...manualMatches].some((match) => match.scores.length > 0 && match.players.some((player) => player.userId === room.myUserId))} />}
         {/* Finished nights: the full points table, visible without switching tabs on a phone. */}
+        {room.status === "COMPLETED" && <MatchOfTheNightCard roundRobinId={roundRobinId} groupId={room.groupId} matches={[...rounds.flatMap((round) => round.matches), ...manualMatches].map((match) => ({ id: match.id, players: match.players, scores: match.scores }))} />}
         {room.status === "COMPLETED" && standings.length > 0 && (
           <section className="mt-5 rounded-[20px] border border-[var(--line)] bg-[var(--panel)] p-5 sm:p-6">
             <CardHeading icon={Trophy} title="Points table" />

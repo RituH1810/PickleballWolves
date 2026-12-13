@@ -2,6 +2,7 @@ import { achievementInfo } from "./achievements";
 import { groupGames, type HallOfFameRoundRobin } from "./hall-of-fame";
 import { computeRecap } from "./round-robin-recap";
 import { pickleLine } from "./pickle";
+import { matchOfTheNight, matchOfTheNightFeedId } from "./match-of-the-night";
 
 /** How far back the feed goes. */
 export const FEED_DAYS = 30;
@@ -19,7 +20,7 @@ const BADGE_WINDOW_MS = 24 * 3_600_000;
 const RECORD_MIN_GAMES = 10;
 
 type PlayerRef = { userId: string; name: string };
-export type FeedKind = "champion" | "rating" | "streak" | "games" | "record" | "badge" | "potw" | "joined" | "goodWolf" | "pickle";
+export type FeedKind = "champion" | "rating" | "streak" | "games" | "record" | "badge" | "potw" | "joined" | "goodWolf" | "pickle" | "matchOfTheNight";
 export type FeedItem = { id: string; kind: FeedKind; at: Date; players: PlayerRef[]; text: string; href: string | null };
 
 export type FeedInput = {
@@ -61,6 +62,11 @@ export function computeGroupFeed(input: FeedInput): FeedItem[] {
   const playedHereAround = (userId: string, at: Date) => (groupPlayTimes.get(userId) ?? []).some((time) => time <= at.getTime() + BADGE_WINDOW_MS && time >= at.getTime() - BADGE_WINDOW_MS);
 
   for (const roundRobin of input.roundRobins) {
+    // The night's closest, most dramatic match -- close losers get the spotlight too.
+    const best = matchOfTheNight(roundRobin.matches);
+    const featured = best ? [...best.winners, ...best.losers].filter((player) => input.members.has(player.userId)) : [];
+    if (best && featured.length) items.push({ id: matchOfTheNightFeedId(roundRobin.id), kind: "matchOfTheNight", at: roundRobin.endedAt, players: featured, text: `Match of the night at ${roundRobin.name}: ${names(best.winners)} beat ${names(best.losers)} ${best.games.join(", ")}`, href: `/round-robin/${roundRobin.id}#match-of-the-night` });
+
     const champions = (computeRecap(roundRobin.matches)?.champions ?? []).filter((entry) => input.members.has(entry.userId));
     if (!champions.length) continue;
     const record = `${champions[0].wins}-${champions[0].losses}`;

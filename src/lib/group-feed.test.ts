@@ -19,6 +19,11 @@ describe("computeGroupFeed", () => {
     expect(computeGroupFeed(input({ roundRobins: [night] }))).toContainEqual(expect.objectContaining({ id: "champion:rr1", text: "ANN won Tuesday Night (2-0)", href: "/round-robin/rr1" }));
   });
 
+  it("names the night's closest match as the match of the night", () => {
+    const night: HallOfFameRoundRobin = { id: "rr2", name: "Friday Night", endedAt: day(-1, 21), matches: [game(["ann", "bo"], ["cy", "dee"], 11, 2), game(["ann", "cy"], ["bo", "dee"], 10, 12)] };
+    expect(computeGroupFeed(input({ roundRobins: [night] }))).toContainEqual(expect.objectContaining({ id: "motn:rr2", kind: "matchOfTheNight", text: "Match of the night at Friday Night: BO and DEE beat ANN and CY 12-10", href: "/round-robin/rr2#match-of-the-night" }));
+  });
+
   it("calls out a win streak once as a record, then at every fifth win", () => {
     const wins = Array.from({ length: 10 }, () => game(["ann"], ["cy"], 11, 5));
     const feed = computeGroupFeed(input({ roundRobins: [{ id: "rr", name: "Night", endedAt: day(-1), matches: wins }] }));
