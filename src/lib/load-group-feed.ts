@@ -20,7 +20,7 @@ export async function loadGroupFeed(groupId: string, viewerId: string, now = new
   const [{ roundRobins }, ratingRows, unlocks, playersOfTheWeek] = await Promise.all([
     loadGroupRoundRobins(groupId),
     // A milestone needs each player's earlier peak, so this is their whole rating history.
-    prisma.ratingHistory.findMany({ where: { userId: { in: memberIds }, ladderId: null, matchId: { not: null } }, select: { userId: true, ratingBefore: true, ratingAfter: true, createdAt: true } }),
+    prisma.ratingHistory.findMany({ where: { userId: { in: memberIds }, ladderId: null, matchId: { not: null } }, select: { userId: true, matchId: true, ratingBefore: true, ratingAfter: true, createdAt: true } }),
     prisma.achievementUnlock.findMany({ where: { userId: { in: memberIds }, unlockedAt: { gte: since } }, select: { userId: true, achievementId: true, unlockedAt: true } }),
     prisma.playerOfTheWeek.findMany({ where: { groupId, createdAt: { gte: since } }, select: { userId: true, weekStart: true, createdAt: true } }),
   ]);
@@ -33,7 +33,7 @@ export async function loadGroupFeed(groupId: string, viewerId: string, now = new
   const items = computeGroupFeed({
     goodWolves,
     roundRobins,
-    ratingRows: ratingRows.map((row) => ({ userId: row.userId, ratingBefore: Number(row.ratingBefore), ratingAfter: Number(row.ratingAfter), createdAt: row.createdAt })),
+    ratingRows: ratingRows.map((row) => ({ userId: row.userId, matchId: row.matchId, ratingBefore: Number(row.ratingBefore), ratingAfter: Number(row.ratingAfter), createdAt: row.createdAt })),
     unlocks,
     playersOfTheWeek,
     joins: people.flatMap((membership) => membership.joinedAt ? [{ userId: membership.userId, joinedAt: membership.joinedAt }] : []),

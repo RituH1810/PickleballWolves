@@ -25,27 +25,49 @@ describe("computeGroupFeed", () => {
     expect(texts(feed).filter((text) => text.includes("in a row"))).toEqual(["ANN won 10 games in a row", "New group record: ANN has won 5 games in a row"]);
   });
 
-  it("marks games milestones and the first time a rating milestone is reached", () => {
+  it("marks games milestones and the first time a rating milestone is reached in the group", () => {
     const many = Array.from({ length: 25 }, () => game(["ann"], ["bo"], 11, 9));
+    const here = game(["cy"], ["dee"], 11, 7);
     const feed = computeGroupFeed(input({
-      roundRobins: [{ id: "rr", name: "Night", endedAt: day(-1), matches: many }],
+      roundRobins: [{ id: "rr", name: "Night", endedAt: day(-1), matches: [...many, here] }],
       ratingRows: [
-        { userId: "cy", ratingBefore: 3.9, ratingAfter: 4.02, createdAt: day(-5) },
-        { userId: "cy", ratingBefore: 4.02, ratingAfter: 3.97, createdAt: day(-4) },
-        { userId: "cy", ratingBefore: 3.97, ratingAfter: 4.05, createdAt: day(-3) },
+        { userId: "cy", matchId: here.id, ratingBefore: 3.9, ratingAfter: 4.02, createdAt: day(-5) },
+        { userId: "cy", matchId: here.id, ratingBefore: 4.02, ratingAfter: 3.97, createdAt: day(-4) },
+        { userId: "cy", matchId: here.id, ratingBefore: 3.97, ratingAfter: 4.05, createdAt: day(-3) },
       ],
     }));
     expect(texts(feed)).toEqual(expect.arrayContaining(["ANN played their 25th game in the group", "BO played their 25th game in the group"]));
     expect(texts(feed).filter((text) => text.includes("rating"))).toEqual(["CY reached a 4.0 rating"]);
   });
 
+  it("leaves out rating milestones reached in another group's match", () => {
+    const here = game(["cy"], ["dee"], 11, 7);
+    const feed = computeGroupFeed(input({
+      roundRobins: [{ id: "rr", name: "Night", endedAt: day(-1), matches: [here] }],
+      ratingRows: [
+        { userId: "cy", matchId: "elsewhere", ratingBefore: 3.9, ratingAfter: 4.02, createdAt: day(-5) },
+        { userId: "cy", matchId: here.id, ratingBefore: 4.02, ratingAfter: 4.1, createdAt: day(-3) },
+      ],
+    }));
+    expect(texts(feed).filter((text) => text.includes("rating"))).toEqual([]);
+  });
+
   it("includes silver and gold badges, Players of the Week and new members, but not bronze badges or non-members", () => {
     const feed = computeGroupFeed(input({
+      roundRobins: [{ id: "rr", name: "Night", endedAt: day(-40), matches: [game(["ann", "bo"], ["zed", "cy"], 11, 3, day(-1, 10))] }],
       unlocks: [{ userId: "ann", achievementId: "rr-dynasty", unlockedAt: day(-1) }, { userId: "bo", achievementId: "first-win", unlockedAt: day(-1) }, { userId: "zed", achievementId: "centurion", unlockedAt: day(-1) }],
       playersOfTheWeek: [{ userId: "bo", weekStart: day(-8, 0), createdAt: day(-1, 9) }],
       joins: [{ userId: "dee", joinedAt: day(-3) }],
     }));
     expect(texts(feed)).toEqual(["ANN earned the Dynasty badge", "BO is Player of the Week", "DEE joined the group -- say hi!"]);
+  });
+
+  it("leaves out badges not earned around a game in the group", () => {
+    const feed = computeGroupFeed(input({
+      roundRobins: [{ id: "rr", name: "Night", endedAt: day(-5), matches: [game(["ann"], ["bo"], 11, 3, day(-5))] }],
+      unlocks: [{ userId: "ann", achievementId: "rr-dynasty", unlockedAt: day(-1) }],
+    }));
+    expect(texts(feed).filter((text) => text.includes("badge"))).toEqual([]);
   });
 
   it("announces Good Wolf winners, members only", () => {

@@ -13,6 +13,8 @@ export const RATING_MILESTONES = [3, 3.5, 4, 4.5, 5, 5.5];
 export const GAME_MILESTONES = [25, 50, 100, 200, 300, 400, 500];
 /** Win streaks are announced at every multiple of this. */
 export const STREAK_STEP = 5;
+/** A badge shows in a group's feed when it was unlocked within this long of a game in that group. */
+const BADGE_WINDOW_MS = 24 * 3_600_000;
 /** Games the group must have played before a biggest-win record counts as news. */
 const RECORD_MIN_GAMES = 10;
 
@@ -22,8 +24,10 @@ export type FeedItem = { id: string; kind: FeedKind; at: Date; players: PlayerRe
 
 export type FeedInput = {
   roundRobins: HallOfFameRoundRobin[];
-  /** Every rating change for the group's members, any order. */
-  ratingRows: { userId: string; ratingBefore: number; ratingAfter: number; createdAt: Date }[];
+  /** Every rating change for the group's members, any order (all groups, so peaks are right). Only
+   *  milestones reached in one of this group's matches make the feed. */
+  ratingRows: { userId: string; matchId: string | null; ratingBefore: number; ratingAfter: number; createdAt: Date }[];
+  /** Badges unlocked by members; only ones earned around a game in this group make the feed. */
   unlocks: { userId: string; achievementId: string; unlockedAt: Date }[];
   playersOfTheWeek: { userId: string; weekStart: Date; createdAt: Date }[];
   joins: { userId: string; joinedAt: Date }[];
@@ -47,6 +51,14 @@ export function computeGroupFeed(input: FeedInput): FeedItem[] {
   const since = new Date(input.now.getTime() - FEED_DAYS * 86_400_000);
   const member = (userId: string): PlayerRef | null => input.members.has(userId) ? { userId, name: input.members.get(userId)! } : null;
   const items: FeedItem[] = [];
+  // This group's matches, and when each member played in them -- so rating milestones and badges
+  // earned in other groups stay out of this group's feed.
+  const groupMatchIds = new Set(input.roundRobins.flatMap((roundRobin) => roundRobin.matches.map((match) => match.id)));
+  const groupPlayTimes = new Map<string, number[]>();
+  for (const match of input.roundRobins.flatMap((roundRobin) => roundRobin.matches)) {
+    for (const player of match.players) groupPlayTimes.set(player.userId, [...(groupPlayTimes.get(player.userId) ?? []), match.playedAt.getTime()]);
+  }
+  const playedHereAround = (userId: string, at: Date) => (groupPlayTimes.get(userId) ?? []).some((time) => time <= at.getTime() + BADGE_WINDOW_MS && time >= at.getTime() - BADGE_WINDOW_MS);
 
   for (const roundRobin of input.roundRobins) {
     const champions = (computeRecap(roundRobin.matches)?.champions ?? []).filter((entry) => input.members.has(entry.userId));
@@ -103,7 +115,7 @@ export function computeGroupFeed(input: FeedInput): FeedItem[] {
     for (const row of [...rows].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())) {
       if (peak === -Infinity) peak = row.ratingBefore;
       for (const milestone of RATING_MILESTONES) {
-        if (peak < milestone && row.ratingAfter >= milestone) items.push({ id: `rating:${userId}:${milestone}`, kind: "rating", at: row.createdAt, players: [who], text: `${who.name} reached a ${milestone.toFixed(1)} rating`, href: `/players/${userId}` });
+        if (peak < milestone && row.ratingAfter >= milestone && row.matchId && groupMatchIds.has(row.matchId)) items.push({ id: `rating:${userId}:${milestone}`, kind: "rating", at: row.createdAt, players: [who], text: `${who.name} reached a ${milestone.toFixed(1)} rating`, href: `/players/${userId}` });
       }
       peak = Math.max(peak, row.ratingAfter);
     }
@@ -112,7 +124,7 @@ export function computeGroupFeed(input: FeedInput): FeedItem[] {
   for (const unlock of input.unlocks) {
     const who = member(unlock.userId);
     const badge = achievementInfo(unlock.achievementId);
-    if (who && badge && badge.tier !== "bronze") items.push({ id: `badge:${unlock.userId}:${unlock.achievementId}`, kind: "badge", at: unlock.unlockedAt, players: [who], text: `${who.name} earned the ${badge.name} badge`, href: `/players/${unlock.userId}` });
+    if (who && badge && badge.tier !== "bronze" && playedHereAround(unlock.userId, unlock.unlockedAt)) items.push({ id: `badge:${unlock.userId}:${unlock.achievementId}`, kind: "badge", at: unlock.unlockedAt, players: [who], text: `${who.name} earned the ${badge.name} badge`, href: `/players/${unlock.userId}` });
   }
   for (const pick of input.playersOfTheWeek) {
     const who = member(pick.userId);
